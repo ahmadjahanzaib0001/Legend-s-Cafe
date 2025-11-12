@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Legend Café — Teddy's Cozy Café</title>
+<style>
+  :root{
+    --bg:#fff6f8; --card:#fff; --accent:#ff99c9; --muted:#6b6b6b;
+    --brown:#6b4c3b; --soft:#ffe6f2;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{background:linear-gradient(180deg, #fff7f9 0%, #fff0f4 100%); display:flex;align-items:center;justify-content:center;padding:20px;}
+  .container{width:100%;max-width:1000px;background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(101,40,63,0.12);overflow:hidden;display:grid;grid-template-columns:360px 1fr;}
+  .left{background:linear-gradient(180deg,#fff0f4,#ffe6f2);padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start;}
+  .logo{font-weight:800;color:var(--brown);font-size:20px;display:flex;align-items:center;gap:10px}
+  .logo .t{font-size:28px}
+  .title{font-family:"Segoe Script", "Caveat", cursive;font-size:26px;color:#ff3388;margin-top:6px}
+  .menu{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:rgba(255,255,255,0.6);cursor:pointer;border:1px solid rgba(255,51,153,0.06)}
+  .item:hover{transform:translateY(-4px);transition:all .18s ease}
+  .item .name{display:flex;gap:10px;align-items:center}
+  .emoji{font-size:22px}
+  .price{font-weight:700;color:var(--brown)}
+  .center{padding:28px;background:linear-gradient(180deg,#fff,#fff3f7);display:flex;flex-direction:column;gap:14px;align-items:stretch}
+  .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(101,40,63,0.06)}
+  .flex{display:flex;gap:12px;align-items:center}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type="number"]{width:90px;padding:8px;border-radius:8px;border:1px solid #eee}
+  .btn{background:var(--accent);color:white;padding:10px 14px;border-radius:12px;border:none;font-weight:700;cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+  .teddy-wrap{display:flex;gap:18px;align-items:center;justify-content:center;flex-direction:column;padding:12px}
+  .teddy{font-size:72px;transform-origin:center;display:inline-block;transition:transform .4s ease}
+  .teddy.walk{transform:translateX(60px) rotate(6deg) scale(1.06)}
+  .message{font-size:16px;color:var(--muted);text-align:center;padding:6px}
+  .bill{font-weight:800;color:var(--brown);font-size:20px}
+  .coins{background:linear-gradient(45deg,#ffefb9,#ffd6b9);padding:8px;border-radius:10px;font-weight:700}
+  .footer{font-size:13px;color:#8a8a8a;text-align:center;margin-top:10px}
+  .confetti-canvas{position:fixed;left:0;top:0;pointer-events:none;z-index:9999}
+  .hidden{display:none}
+  .bonus{color:#ff3388;font-weight:700}
+  .big{font-size:20px}
+  @media(max-width:880px){
+    .container{grid-template-columns:1fr}
+    .left{order:2}
+  }
+</style>
+</head>
+<body>
+<canvas class="confetti-canvas" id="c"></canvas>
+<div class="container" role="application" aria-label="Legend Café game">
+  <aside class="left" aria-hidden="false">
+    <div class="logo"><span class="t">🧸</span><div>
+      <div style="font-size:14px;color:#b3517a">Legend Café</div>
+      <div class="title">Where smiles are served warm</div>
+    </div></div>
+
+    <div style="width:100%;margin-top:6px">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:13px;color:#8a8a8a">Balance</div>
+            <div class="flex" style="align-items:center;gap:8px">
+              <div class="coins" id="coinVal">Coins: 0</div>
+              <div style="font-size:12px;color:#a05">Tips: <span id="tips">0</span></div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:12px;color:#8a8a8a">Orders</div>
+            <div class="big" id="ordersCount">0</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px" class="card">
+        <div style="font-size:13px;color:#8a8a8a;margin-bottom:6px">Menu</div>
+        <div class="menu" id="menuList">
+          <!-- Menu items are injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;width:100%">
+      <div class="card" style="text-align:center">
+        <div style="font-size:13px;color:#8a8a8a">Easter Egg</div>
+        <button class="btn" id="eggBtn">Ask Teddy a Secret</button>
+        <div class="message" id="eggMsg">Click the button to ask Teddy for a sweet secret.</div>
+      </div>
+      <div class="footer">Made with 💖 by your annoying friend</div>
+    </div>
+  </aside>
+
+  <main class="center">
+    <div class="teddy-wrap card" style="text-align:center">
+      <div id="teddy" class="teddy" aria-live="polite">🧸</div>
+      <div id="teddyLine" class="message">Teddy says: Welcome to Legend Café — choose an item to get started!</div>
+      <div style="margin-top:6px" class="flex controls">
+        <label for="qty">Quantity</label>
+        <input id="qty" type="number" min="1" value="1" />
+        <button class="btn" id="serveBtn">Serve Order</button>
+        <button class="btn" id="clearBtn" style="background:#ffd6e6;color:#333">Clear</button>
+      </div>
+    </div>
+
+    <div class="card" id="orderCard" aria-live="polite" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:13px;color:#8a8a8a">Current Order</div>
+          <div id="orderText" class="big"></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:13px;color:#8a8a8a">Bill</div>
+          <div class="bill" id="billVal">Rs. 0</div>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="flex">
+        <button class="btn" id="payBtn">Pay & Serve</button>
+        <button class="btn" id="surpriseBtn" style="background:#fff0f6;color:#ff4c8b">Surprise Me</button>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+
+    <div class="card" id="logCard" style="min-height:120px">
+      <div style="font-size:13px;color:#8a8a8a;margin-bottom:8px">Teddy Log</div>
+      <div id="log" style="white-space:pre-wrap;color:#333;line-height:1.5">Legend Café is ready — awaiting orders ☕</div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------- Data & state ---------- */
+const MENU = [
+  {id:1,name:"Tea",emoji:"🍵",price:150},
+  {id:2,name:"Coffee",emoji:"☕",price:200},
+  {id:3,name:"Juice",emoji:"🧃",price:100},
+  {id:4,name:"Lemonade",emoji:"🥤",price:150},
+  {id:5,name:"Ice Cream",emoji:"🍨",price:150},
+  {id:6,name:"Soda",emoji:"🍸",price:80}
+];
+
+let state = {
+  selected: null,
+  qty: 1,
+  coins: Number(localStorage.getItem('lg_coins')||0),
+  orders: Number(localStorage.getItem('lg_orders')||0),
+  tips: Number(localStorage.getItem('lg_tips')||0)
+};
+
+/* ---------- DOM ---------- */
+const menuList = document.getElementById('menuList');
+const coinVal = document.getElementById('coinVal');
+const ordersCount = document.getElementById('ordersCount');
+const tipsVal = document.getElementById('tips');
+const qtyInput = document.getElementById('qty');
+const teddy = document.getElementById('teddy');
+const teddyLine = document.getElementById('teddyLine');
+const serveBtn = document.getElementById('serveBtn');
+const orderCard = document.getElementById('orderCard');
+const orderText = document.getElementById('orderText');
+const billVal = document.getElementById('billVal');
+const payBtn = document.getElementById('payBtn');
+const surpriseBtn = document.getElementById('surpriseBtn');
+const log = document.getElementById('log');
+const eggBtn = document.getElementById('eggBtn');
+const eggMsg = document.getElementById('eggMsg');
+const clearBtn = document.getElementById('clearBtn');
+
+function renderMenu(){
+  menuList.innerHTML = '';
+  MENU.forEach(it=>{
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<div class="name"><div class="emoji">${it.emoji}</div><div><div style="font-weight:700">${it.name}</div><div style="font-size:12px;color:#9b9b9b">Rs. ${it.price}</div></div></div><div class="price">${it.price}</div>`;
+    el.addEventListener('click', ()=> selectItem(it));
+    menuList.appendChild(el);
+  });
+}
+
+function selectItem(it){
+  state.selected = it;
+  orderText.textContent = `${it.emoji} ${it.name} x ${state.qty}`;
+  const bill = it.price * state.qty;
+  billVal.textContent = `Rs. ${bill}`;
+  orderCard.style.display = 'block';
+  teddyLine.textContent = `Teddy: Good choice! ${it.name} coming up…`;
+  logPrepend(`Selected ${it.name} x ${state.qty} — Rs. ${bill}`);
+  playBeep();
+}
+
+function updateStateDisplay(){
+  coinVal.textContent = `Coins: ${state.coins}`;
+  ordersCount.textContent = `${state.orders}`;
+  tipsVal.textContent = `${state.tips}`;
+  localStorage.setItem('lg_coins', state.coins);
+  localStorage.setItem('lg_orders', state.orders);
+  localStorage.setItem('lg_tips', state.tips);
+}
+
+/* ---------- interaction ---------- */
+qtyInput.addEventListener('change', (e)=>{
+  const v = Math.max(1, Math.floor(Number(e.target.value)||1));
+  state.qty = v;
+  e.target.value = v;
+  if(state.selected) selectItem(state.selected);
+});
+
+serveBtn.addEventListener('click', ()=>{
+  if(!state.selected){ flash("Please choose an item from the menu first ☺️"); return; }
+  selectItem(state.selected);
+  animateTeddyWalk(()=> {
+    confettiBurst();
+    playHappyTone();
+    teddyLine.textContent = `Teddy delivered your ${state.selected.name}! Enjoy ✨`;
+    logPrepend(`Served ${state.selected.name} x ${state.qty}`);
+  });
+});
+
+payBtn.addEventListener('click', ()=>{
+  if(!state.selected){ flash("Choose something to pay for!"); return; }
+  const bill = state.selected.price * state.qty;
+  // coins awarded as 10% of bill rounded
+  const earned = Math.max(1, Math.round(bill * 0.10));
+  state.coins += earned;
+  state.orders += 1;
+  // random tip chance
+  if(Math.random() < 0.25){ const t = Math.floor(Math.random()*50)+5; state.tips += t; state.coins += t; logPrepend(`A kind tip of ${t} coins! 💖`); }
+  updateStateDisplay();
+  confettiBurst();
+  playChaChing();
+  teddyLine.textContent = `Payment received. ${earned} coins added to your balance!`;
+  logPrepend(`Paid Rs. ${bill} — Earned ${earned} coins`);
+  // small celebration
+  setTimeout(()=>stBalloons(), 600);
+});
+
+surpriseBtn.addEventListener('click', ()=>{
+  // random treat or message
+  const chance = Math.random();
+  if(chance < 0.4){
+    teddyLine.textContent = `Teddy: Surprise! You found a cookie 🍪 — +5 coins`;
+    state.coins += 5; state.orders += 1; updateStateDisplay(); logPrepend("Found a hidden cookie (bonus +5 coins)!");
+    confettiBurst();
+    playHappyTone();
+  } else {
+    const msgs = ["Teddy: You're doing great today 💖","Teddy: Take a little break, you deserve it 🌸","Teddy: Coffee and a smile, please ☺️"];
+    const m = msgs[Math.floor(Math.random()*msgs.length)];
+    teddyLine.textContent = m;
+    logPrepend(m.replace("Teddy: ",""));
+  }
+});
+
+eggBtn.addEventListener('click', ()=>{
+  // easter egg: show personal message
+  eggMsg.textContent = "Psst... Maham, you're truly wonderful. Sorry again for the trouble — from your slightly annoying friend 💖";
+  playSoftChime();
+  confettiBurst();
+});
+
+clearBtn.addEventListener('click', ()=>{
+  state.selected = null;
+  orderCard.style.display = 'none';
+  teddyLine.textContent = "Teddy says: Menu cleared — ready for your next order!";
+});
+
+/* ---------- utility, animation, audio ---------- */
+function logPrepend(txt){
+  const now = new Date().toLocaleTimeString();
+  log.textContent = `${now} — ${txt}\n` + log.textContent;
+}
+
+function flash(txt){
+  const prev = teddyLine.textContent;
+  teddyLine.textContent = txt;
+  setTimeout(()=>teddyLine.textContent = prev, 2200);
+}
+
+function animateTeddyWalk(callback){
+  teddy.classList.add('walk');
+  teddyLine.textContent = "Teddy is walking... 🚶‍♂️";
+  setTimeout(()=> {
+    teddy.classList.remove('walk');
+    if(callback) callback();
+  },1000);
+}
+
+/* Simple confetti canvas */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W=canvas.width=window.innerWidth, H=canvas.height=window.innerHeight;
+window.addEventListener('resize', ()=>{ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; });
+
+function confettiBurst(){
+  const particles = [];
+  const colors = ["#ff66b2","#ffd166","#6ee7b7","#8ec5ff","#ffd6e6"];
+  for(let i=0;i<120;i++){
+    particles.push({
+      x: W/2 + (Math.random()-0.5)*200,
+      y: H/2 + (Math.random()-0.5)*100,
+      vx: (Math.random()-0.5)*6,
+      vy: (Math.random()*-6)-2,
+      r: Math.random()*6+3,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 0
+    });
+  }
+  const t0 = performance.now();
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.vy += 0.18; p.x += p.vx; p.y += p.vy; p.life++;
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.ellipse(p.x,p.y,p.r,p.r*0.6,0,0,Math.PI*2); ctx.fill();
+    });
+    if(particles.some(p=>p.y < H+50 && p.life<200)) requestAnimationFrame(frame);
+    else setTimeout(()=>ctx.clearRect(0,0,W,H), 300);
+  }
+  frame();
+}
+
+/* tiny synth sounds using WebAudio */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const actx = new AudioCtx();
+
+function playBeep(){
+  const o = actx.createOscillator(); const g = actx.createGain();
+  o.type='sine'; o.frequency.value = 880; g.gain.value=0.06;
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.06);
+}
+function playHappyTone(){
+  const now = actx.currentTime;
+  const g = actx.createGain(); g.gain.value=0.03; g.connect(actx.destination);
+  [[660,0],[880,0.07],[990,0.14]].forEach(([f,delay])=>{
+    const o = actx.createOscillator(); o.type='triangle'; o.frequency.value=f; o.connect(g); o.start(now+delay); o.stop(now+delay+0.15);
+  });
+}
+function playChaChing(){ const now=actx.currentTime; const o=actx.createOscillator(); const g=actx.createGain(); o.frequency.value=1200; o.type='square'; g.gain.value=0.05; o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now+0.1); }
+function playSoftChime(){ const now=actx.currentTime; const o=actx.createOscillator(); const g=actx.createGain(); o.type='sine'; o.frequency.value=520; g.gain.value=0.03; o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now+0.5); }
+
+/* small streamlit-like balloons (just for fun) */
+function stBalloons(){
+  // quick CSS balloons via DOM
+  const b = document.createElement('div'); b.style.position='fixed'; b.style.left='50%'; b.style.top='40%'; b.style.transform='translate(-50%,-50%)'; b.style.zIndex=9999;
+  b.innerHTML = '<div style="font-size:42px">🎈🎈🎈</div>';
+  document.body.appendChild(b);
+  setTimeout(()=>b.remove(),1200);
+}
+
+/* ---------- init ---------- */
+renderMenu();
+updateStateDisplay();
+
+/* for keyboard accessibility: number keys to select menu */
+window.addEventListener('keydown', e=>{
+  if(e.key>='1' && e.key<='6'){ const idx=Number(e.key)-1; selectItem(MENU[idx]); playBeep(); }
+  if(e.key==='Enter'){ serveBtn.click(); }
+});
+</script>
+</body>
+</html>
